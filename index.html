@@ -1,4 +1,3 @@
-HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -171,6 +170,9 @@ HTML
                 <input type="number" id="pDays" min="0">
             </div>
             <button type="button" onclick="calculateProbability()">Calculate Confirmation Chance</button>
+            
+            <button type="button" style="background-color: #f59e0b; margin-top: 10px;" onclick="checkLiveStatus()">Check Live Status Online</button>
+            
             <div id="resultBox" class="result-box"></div>
         </div>
     </div>
@@ -288,6 +290,16 @@ HTML
             updateUI();
             document.getElementById('resultBox').style.display = 'none';
         }
+    }
+
+    // NEW LIVE STATUS FUNCTION
+    function checkLiveStatus() {
+        const pTrain = document.getElementById('pTrain').value.trim();
+        if (!pTrain) {
+            alert("Please enter a Target Train Number first.");
+            return;
+        }
+        window.open(`https://www.confirmtkt.com/train-running-status/${pTrain}`, '_blank');
     }
 
     // Initialize display on load
