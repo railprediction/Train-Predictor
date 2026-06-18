@@ -1,0 +1,297 @@
+HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal IRCTC Waitlist Predictor</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f4f6f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #0284c7;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 8px;
+            color: #475569;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        button:hover {
+            background-color: #0369a1;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            margin-top: 10px;
+        }
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+        th {
+            background-color: #f8fafc;
+        }
+        .result-box {
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-top: 15px;
+            display: none;
+        }
+        .warning-text {
+            color: #b45309;
+            background-color: #fef3c7;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚂 Train WL Predictor</h1>
+
+    <div class="card">
+        <h2>📊 Add Historical Train Data</h2>
+        <form id="dataForm">
+            <div class="form-group">
+                <label>Train Number</label>
+                <input type="text" id="trainNum" required placeholder="e.g., 12952">
+            </div>
+            <div class="form-group">
+                <label>Quota</label>
+                <select id="quota">
+                    <option value="GNWL">GNWL (General)</option>
+                    <option value="RLWL">RLWL (Remote Location)</option>
+                    <option value="PQWL">PQWL (Pooled Quota)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Booking Waitlist Number</label>
+                <input type="number" id="wlNum" min="1" required>
+            </div>
+            <div class="form-group">
+                <label>Days to Journey</label>
+                <input type="number" id="daysLeft" min="0" required>
+            </div>
+            <div class="form-group">
+                <label>Final Status After Charting</label>
+                <select id="finalStatus">
+                    <option value="1">Confirmed / RAC</option>
+                    <option value="0">Stayed Waitlisted / Cancelled</option>
+                </select>
+            </div>
+            <button type="submit">Save Record</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <h2>🤖 Run Prediction</h2>
+        <div id="minDataWarning" class="warning-text">
+            ⚠️ Please log at least 3 historical records above to activate the prediction engine.
+        </div>
+        <div id="predFormContainer" style="display: none;">
+            <div class="form-group">
+                <label>Target Train Number</label>
+                <input type="text" id="pTrain" placeholder="e.g., 12952">
+            </div>
+            <div class="form-group">
+                <label>Target Quota</label>
+                <select id="pQuota">
+                    <option value="GNWL">GNWL</option>
+                    <option value="RLWL">RLWL</option>
+                    <option value="PQWL">PQWL</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Current Waitlist</label>
+                <input type="number" id="pWl" min="1">
+            </div>
+            <div class="form-group">
+                <label>Days Left</label>
+                <input type="number" id="pDays" min="0">
+            </div>
+            <button type="button" onclick="calculateProbability()">Calculate Confirmation Chance</button>
+            <div id="resultBox" class="result-box"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>📁 Stored Local Dataset</h2>
+        <div style="overflow-x: auto;">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Train</th>
+                        <th>Quota</th>
+                        <th>Waitlist</th>
+                        <th>Days Left</th>
+                        <th>Outcome</th>
+                    </tr>
+                </thead>
+                <tbody id="dataBody"></tbody>
+            </table>
+        </div>
+        <button class="btn-danger" onclick="clearData()">Clear All Stored Data</button>
+    </div>
+</div>
+
+<script>
+    let dataset = JSON.parse(localStorage.getItem('train_dataset')) || [];
+
+    document.getElementById('dataForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const record = {
+            train: document.getElementById('trainNum').value.trim(),
+            quota: document.getElementById('quota').value,
+            wl: parseInt(document.getElementById('wlNum').value),
+            days: parseInt(document.getElementById('daysLeft').value),
+            status: parseInt(document.getElementById('finalStatus').value)
+        };
+        dataset.push(record);
+        localStorage.setItem('train_dataset', JSON.stringify(dataset));
+        this.reset();
+        updateUI();
+    });
+
+    function updateUI() {
+        const tbody = document.getElementById('dataBody');
+        tbody.innerHTML = '';
+        
+        dataset.forEach(r => {
+            const row = `<tr>
+                <td>${r.train}</td>
+                <td>${r.quota}</td>
+                <td>${r.wl}</td>
+                <td>${r.days}</td>
+                <td>${r.status === 1 ? '✅ Confirmed' : '❌ Waitlisted'}</td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+
+        if (dataset.length >= 3) {
+            document.getElementById('minDataWarning').style.display = 'none';
+            document.getElementById('predFormContainer').style.display = 'block';
+        } else {
+            document.getElementById('minDataWarning').style.display = 'block';
+            document.getElementById('predFormContainer').style.display = 'none';
+        }
+    }
+
+    function calculateProbability() {
+        const pTrain = document.getElementById('pTrain').value.trim();
+        const pQuota = document.getElementById('pQuota').value;
+        const pWl = parseInt(document.getElementById('pWl').value);
+        const pDays = parseInt(document.getElementById('pDays').value);
+
+        if (!pTrain || isNaN(pWl) || isNaN(pDays)) {
+            alert("Please fill out all prediction fields.");
+            return;
+        }
+
+        // Mathematical heuristic scoring based on historical inputs
+        let score = 75; 
+        score -= (pWl * 1.5); 
+        
+        if (pQuota === "RLWL") score -= 15;
+        if (pQuota === "PQWL") score -= 25;
+        score += (pDays * 0.8);
+
+        // Adjust based on exact historical train matching if available
+        const matches = dataset.filter(r => r.train === pTrain && r.quota === pQuota);
+        if (matches.length > 0) {
+            const confirmedMatches = matches.filter(r => r.status === 1).length;
+            const historyRate = (confirmedMatches / matches.length) * 100;
+            score = (score + historyRate) / 2;
+        }
+
+        const finalChance = Math.max(1, Math.min(99, Math.round(score)));
+        const resBox = document.getElementById('resultBox');
+        resBox.style.display = 'block';
+        resBox.innerHTML = `Confirmation Probability: ${finalChance}%`;
+
+        if (finalChance >= 70) {
+            resBox.style.backgroundColor = '#dcfce7';
+            resBox.style.color = '#15803d';
+        } else if (finalChance >= 40) {
+            resBox.style.backgroundColor = '#fef3c7';
+            resBox.style.color = '#b45309';
+        } else {
+            resBox.style.backgroundColor = '#fee2e2';
+            resBox.style.color = '#b91c1c';
+        }
+    }
+
+    function clearData() {
+        if (confirm("Are you sure you want to delete your logged history?")) {
+            localStorage.removeItem('train_dataset');
+            dataset = [];
+            updateUI();
+            document.getElementById('resultBox').style.display = 'none';
+        }
+    }
+
+    // Initialize display on load
+    updateUI();
+</script>
+</body>
+</html>
